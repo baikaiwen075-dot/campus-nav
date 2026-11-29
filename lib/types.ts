@@ -12,7 +12,7 @@ export type SiteCategory =
   | "外网精选"
   | "小众神器";
 
-export type AccessStatus = "国内可用" | "需要代理" | "部分可用";
+export type AccessStatus = "国内可用" | "需要代理" | "部分可用" | "仅本人登录";
 
 export type Region = "国内" | "国外";
 

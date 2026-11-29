@@ -9,7 +9,7 @@ export const sites: Site[] = [
     group: "AI开发工具",
     tags: ["AI", "Agent", "代码开发"],
     region: "国外",
-    access: "部分可用",
+    access: "仅本人登录",
     description: "基于 DeepSeek Harness 的私人云端 AI Agent，支持联网搜索、代码开发和终端执行。",
     studentFit: "代码开发、资料搜索、终端操作"
   },

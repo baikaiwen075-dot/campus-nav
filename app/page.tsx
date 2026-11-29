@@ -642,7 +642,7 @@ function SiteCard({
             accessTone[site.access]
           )}
         >
-          {site.access === "国内可用" ? "✅ " : site.access === "需要代理" ? "⚠️ " : "◐ "}
+          {site.access === "国内可用" ? "✅ " : site.access === "需要代理" ? "⚠️ " : site.access === "仅本人登录" ? "🔒 " : "◐ "}
           {site.access}
         </span>
         <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">

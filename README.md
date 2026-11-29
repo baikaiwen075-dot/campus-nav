@@ -51,7 +51,7 @@ type Site = {
   group: string;
   tags: string[];
   region: "国内" | "国外";
-  access: "国内可用" | "需要代理" | "部分可用";
+  access: "国内可用" | "需要代理" | "部分可用" | "仅本人登录";
   description: string;
   reason?: string;
   featured?: boolean;
