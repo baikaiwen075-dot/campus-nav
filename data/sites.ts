@@ -4,7 +4,7 @@ export const sites: Site[] = [
   {
     id: "deepseek-agent",
     name: "DeepSeek Agent",
-    url: "https://ai.kevin25.eu.cc/",
+    url: "https://ai.bai26.de5.net/",
     category: "开发者专区",
     group: "AI开发工具",
     tags: ["AI", "Agent", "代码开发"],
