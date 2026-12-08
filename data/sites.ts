@@ -2,6 +2,18 @@ import type { Site } from "@/lib/types";
 
 export const sites: Site[] = [
   {
+    id: "google-antigravity",
+    name: "Google Antigravity",
+    url: "https://antigravity.google.com/",
+    category: "开发者专区",
+    group: "AI开发工具",
+    tags: ["AI", "编程", "开发工具"],
+    region: "国外",
+    access: "部分可用",
+    description: "Google 的 AI 编程开发工具。",
+    studentFit: "代码编写、项目开发"
+  },
+  {
     id: "deepseek-agent",
     name: "DeepSeek Agent",
     url: "https://ai.bai26.de5.net/",
