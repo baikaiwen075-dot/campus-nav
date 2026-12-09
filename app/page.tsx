@@ -174,7 +174,7 @@ export default function HomePage() {
       </section>
 
       {panel && (
-        <NavSheet key={panel} title={panelTitles[panel]} wide={panel === "directory"} onClose={() => setPanel(null)}>
+        <NavSheet key={panel} title={panelTitles[panel]} wide={panel === "directory"} search={panel === "search"} onClose={() => setPanel(null)}>
           {(close) => {
             switch (panel) {
               case "search":
