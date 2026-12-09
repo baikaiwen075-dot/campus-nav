@@ -1,143 +1,140 @@
-import type { MouseEvent } from "react";
-import {
-  ArrowUpRight, BookOpen, Brain, Code2, Compass, FileText, Globe2, Heart,
-  History, LayoutGrid, Mail, Palette, Sparkles, Star, Tv
-} from "lucide-react";
-import clsx from "clsx";
-import { accessTone } from "@/lib/site-utils";
-import type { Site } from "@/lib/types";
+"use client";
 
-export const categoryIcons = {
-  精选推荐: Sparkles,
-  全部网站: LayoutGrid,
-  学习资源: BookOpen,
-  AI工具: Brain,
-  视频娱乐: Tv,
-  极客基建与社区: Globe2,
-  常用邮箱: Mail,
-  学习与效率: BookOpen,
-  实用工具: FileText,
-  开发者专区: Code2,
-  设计资源: Palette,
-  娱乐信息: Tv,
-  外网精选: Globe2,
-  小众神器: Sparkles
-};
+import { useState } from "react";
+import type { MouseEvent } from "react";
+import { ArrowUpRight, ChevronDown, Globe2, Heart, Star } from "lucide-react";
+import clsx from "clsx";
+import { sites } from "@/data/sites";
+import { accessTone, groupByCategory } from "@/lib/site-utils";
+import type { AccessStatus, Site, SiteCategory } from "@/lib/types";
 
 type SiteVisit = (site: Site) => void;
+
+const featuredSites = sites.filter((site) => site.featured || site.niche).slice(0, 12);
+const categories = groupByCategory(sites);
 
 function handleMiddleClick(event: MouseEvent<HTMLAnchorElement>, site: Site, onVisit: SiteVisit) {
   if (event.button === 1) onVisit(site);
 }
 
-export function QuickPanel({
-  quickSites,
-  favoriteSites,
-  recentSites,
-  onVisit
-}: {
-  quickSites: Site[];
-  favoriteSites: Site[];
-  recentSites: Site[];
-  onVisit: SiteVisit;
-}) {
+function SiteLink({ site, onVisit }: { site: Site; onVisit: SiteVisit }) {
   return (
-    <div className="personal-grid">
-      <section className="nav-panel p-4 sm:p-5" aria-labelledby="quick-title">
-        <h2 id="quick-title" className="panel-title"><Star size={17} aria-hidden="true" /> 常用快捷入口</h2>
-        {quickSites.length ? (
-          <div className="quick-grid">
-            {quickSites.map((site) => {
-              const Icon = categoryIcons[site.category];
-              return (
-                <a key={site.id} href={site.url} target="_blank" rel="noopener noreferrer" data-link-href={site.url} onClick={() => onVisit(site)} onAuxClick={(event) => handleMiddleClick(event, site, onVisit)} className="quick-link focus-ring">
-                  <Icon size={15} aria-hidden="true" />
-                  <span className="truncate">{site.name}</span>
-                  <ArrowUpRight size={13} className="ml-auto shrink-0 opacity-50" aria-hidden="true" />
-                </a>
-              );
-            })}
-          </div>
-        ) : <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">点击网站卡片上的星标，把它加入这里。</p>}
-      </section>
-
-      <div className="nav-panel personal-links p-4 sm:p-5">
-        <VisitList title="收藏" icon={Heart} sites={favoriteSites} empty="点击网站卡片上的爱心来收藏。" onVisit={onVisit} />
-        <VisitList title="最近访问" icon={History} sites={recentSites} empty="暂无访问记录。" onVisit={onVisit} />
-      </div>
-    </div>
+    <a
+      className="site-link focus-ring"
+      href={site.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => onVisit(site)}
+      onAuxClick={(event) => handleMiddleClick(event, site, onVisit)}
+    >
+      <span>{site.name}</span><ArrowUpRight size={16} aria-hidden="true" />
+    </a>
   );
 }
 
-function VisitList({ title, icon: Icon, sites, empty, onVisit }: {
-  title: string;
-  icon: typeof Compass;
-  sites: Site[];
-  empty: string;
-  onVisit: SiteVisit;
-}) {
+export function SiteLinks({ sites, empty, onVisit }: { sites: Site[]; empty: string; onVisit: SiteVisit }) {
+  if (!sites.length) return <p className="sheet-empty">{empty}</p>;
   return (
-    <section>
-      <h2 className="panel-title"><Icon size={16} aria-hidden="true" /> {title}</h2>
-      {sites.length ? (
-        <ul className="visit-list thin-scrollbar">
-          {sites.map((site) => (
-            <li key={site.id}>
-              <a href={site.url} target="_blank" rel="noopener noreferrer" data-link-href={site.url} onClick={() => onVisit(site)} onAuxClick={(event) => handleMiddleClick(event, site, onVisit)} className="visit-link focus-ring">{site.name}</a>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="mt-1.5 text-xs text-zinc-600 dark:text-zinc-400">{empty}</p>}
-    </section>
+    <ul className="personal-list">
+      {sites.map((site) => (
+        <li key={site.id}>
+          <Globe2 size={18} aria-hidden="true" />
+          <SiteLink site={site} onVisit={onVisit} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-export function SiteCard({ site, favorite, quick, quickFull, onVisit, onFavorite, onQuick, showReason }: {
-  site: Site;
-  favorite: boolean;
-  quick: boolean;
-  quickFull: boolean;
-  onVisit: SiteVisit;
+export function Directory({ scope, localOnly, favorites, quick, onFavorite, onQuick, onVisit }: {
+  scope: "精选" | "全部";
+  localOnly: boolean;
+  favorites: string[];
+  quick: string[];
   onFavorite: SiteVisit;
   onQuick: SiteVisit;
-  showReason: boolean;
+  onVisit: SiteVisit;
 }) {
-  const Icon = categoryIcons[site.category];
-  const favoriteLabel = favorite ? "取消收藏" : "收藏";
-  const quickLabel = quick ? "移出快捷入口" : quickFull ? "快捷入口已满（最多 10 个）" : "加入快捷入口";
+  const [category, setCategory] = useState<SiteCategory | "">("");
+  const [subgroup, setSubgroup] = useState("");
+  const [access, setAccess] = useState<AccessStatus | "">(localOnly ? "国内可用" : "");
+  const selectedCategory = categories.find((group) => group.category === category);
+  const categorySites = selectedCategory?.sites ?? (scope === "精选" ? featuredSites : sites);
+  const subgroups = Array.from(new Set(categorySites.map((site) => site.group)));
+  const results = categorySites.filter(
+    (site) => (!subgroup || site.group === subgroup) && (!access || site.access === access)
+  );
 
   return (
-    <article className="nav-panel site-card">
-      <div className="flex items-center gap-2.5">
-        <span className="site-icon">
-          <Icon size={19} aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[0.9375rem] font-bold leading-5">
-            <a href={site.url} target="_blank" rel="noopener noreferrer" data-link-href={site.url} onClick={() => onVisit(site)} onAuxClick={(event) => handleMiddleClick(event, site, onVisit)} className="site-link focus-ring rounded">
-              <span>{site.name}</span>
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </a>
-          </h3>
-          <p className="mt-0.5 truncate text-xs text-zinc-600 dark:text-zinc-400">{site.group}</p>
-        </div>
-        <div className="flex shrink-0 gap-0.5">
-          <button type="button" onClick={() => onFavorite(site)} className="card-action favorite-action focus-ring" aria-label={`${favoriteLabel} ${site.name}`} title={favoriteLabel} aria-pressed={favorite}>
-            <Heart size={17} className={clsx(favorite && "fill-current")} aria-hidden="true" />
-          </button>
-          <button type="button" onClick={() => onQuick(site)} className="card-action quick-action focus-ring" aria-label={`${quickLabel} ${site.name}`} title={quickLabel} aria-pressed={quick} disabled={quickFull}>
-            <Star size={17} className={clsx(quick && "fill-current")} aria-hidden="true" />
-          </button>
-        </div>
+    <>
+      <div className="directory-filters">
+        <label className="directory-select">
+          <span className="sr-only">网站分类</span>
+          <select value={category} className="focus-ring" onChange={(event) => {
+            setCategory(event.target.value as SiteCategory | "");
+            setSubgroup("");
+          }}>
+            <option value="">{scope === "精选" ? "精选推荐" : "全部网站"}</option>
+            {categories.map((group) => <option key={group.category}>{group.category}</option>)}
+          </select>
+          <ChevronDown size={15} aria-hidden="true" />
+        </label>
+        <label className="directory-select">
+          <span className="sr-only">访问条件</span>
+          <select value={access} className="focus-ring" onChange={(event) => setAccess(event.target.value as AccessStatus | "")}>
+            <option value="">全部访问条件</option>
+            {Object.keys(accessTone).map((status) => <option key={status}>{status}</option>)}
+          </select>
+          <ChevronDown size={15} aria-hidden="true" />
+        </label>
+        {category && subgroups.length > 1 && (
+          <label className="directory-select">
+            <span className="sr-only">子分类</span>
+            <select value={subgroup} className="focus-ring" onChange={(event) => setSubgroup(event.target.value)}>
+              <option value="">全部子分类</option>
+              {subgroups.map((group) => <option key={group}>{group}</option>)}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+        )}
       </div>
-      <p className="my-3 flex-1 text-sm leading-[1.5] text-zinc-700 dark:text-zinc-200">{site.description}</p>
-      {showReason && site.reason && <p className="site-reason">{site.reason}</p>}
-      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <span className={clsx("rounded-full px-2 py-1 text-xs ring-1 ring-inset", accessTone[site.access])}>{site.access}</span>
-        <span className="site-tag">{site.region}</span>
-        {site.tags.slice(0, 3).map((tag) => <span key={tag} className="site-tag">{tag}</span>)}
-      </div>
-      <p className="mt-2.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{site.studentFit}</p>
-    </article>
+
+      <p className="result-count" role="status">{results.length} 个网站</p>
+      {results.length ? (
+        <div className="directory-grid">
+          {results.map((site) => {
+            const favorite = favorites.includes(site.id);
+            const saved = quick.includes(site.id);
+            const quickFull = !saved && quick.length >= 10;
+            const favoriteLabel = favorite ? "取消收藏" : "收藏";
+            const quickLabel = saved ? "移出快捷入口" : quickFull ? "快捷入口已满" : "加入快捷入口";
+            return (
+              <article className="directory-card" key={site.id}>
+                <div className="site-heading">
+                  <h3><SiteLink site={site} onVisit={onVisit} /></h3>
+                  <div className="card-actions">
+                    <button type="button" className="card-action focus-ring" aria-label={`${favoriteLabel} ${site.name}`} title={favoriteLabel} aria-pressed={favorite} onClick={() => onFavorite(site)}>
+                      <Heart size={18} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="card-action focus-ring" aria-label={`${quickLabel} ${site.name}`} title={quickLabel} aria-pressed={saved} disabled={quickFull} onClick={() => onQuick(site)}>
+                      <Star size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <p className="site-description">{site.description}</p>
+                {site.reason && (scope === "精选" || category === "小众神器") && <p className="site-description">{site.reason}</p>}
+                <div className="site-tags">
+                  <span className={clsx("access-tag", accessTone[site.access])}>{site.access}</span>
+                  <span>{site.region}</span>
+                  <span>{site.group}</span>
+                  {site.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
+                </div>
+                <p className="site-fit">{site.studentFit}</p>
+              </article>
+            );
+          })}
+        </div>
+      ) : <p className="sheet-empty">没有符合筛选条件的网站</p>}
+    </>
   );
 }
