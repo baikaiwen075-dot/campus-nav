@@ -91,6 +91,7 @@ button, select {
 
 .control-tile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-width: 0;
   height: 160px;
