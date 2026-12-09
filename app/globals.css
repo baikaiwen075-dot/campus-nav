@@ -270,6 +270,30 @@ button.home-control:active {
   animation: sheet-enter 300ms var(--ease-ui) both;
 }
 
+.nav-sheet-search[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.nav-sheet-search > .sheet-heading {
+  position: static;
+  flex: none;
+}
+
+.nav-sheet-search > .sheet-body,
+.search-command {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search-command > .sheet-search,
+.engine-list {
+  flex: none;
+}
+
 .nav-sheet::backdrop {
   background: #efeff4b8;
   animation: veil-enter 180ms var(--ease-ui) both;
@@ -396,6 +420,9 @@ body:has(.nav-sheet[open]) {
 
 .command-results {
   margin-top: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .command-result,
@@ -617,6 +644,35 @@ body:has(.nav-sheet[open]) {
 
   .sheet-body {
     padding-inline: 20px;
+  }
+}
+
+@media (max-width: 639px), (hover: none) and (pointer: coarse) {
+  .nav-sheet-search {
+    inset: var(--search-viewport-top, 0px) 0 auto;
+    width: min(100%, 520px);
+    max-height: var(--search-viewport-height, 100dvh);
+    border-radius: 0 0 24px 24px;
+    animation-name: veil-enter;
+  }
+
+  .nav-sheet-search > .sheet-heading {
+    padding-block: 4px 0;
+  }
+
+  .nav-sheet-search > .sheet-body {
+    padding-bottom: 8px;
+  }
+
+  .engine-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 4px;
+  }
+
+  .engine-list > button {
+    flex: none;
   }
 }
 

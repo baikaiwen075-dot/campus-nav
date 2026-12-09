@@ -57,15 +57,25 @@ export function CommandPalette({ onOpenSite, close }: {
     <>
       <div className="engine-list" role="group" aria-label="搜索方式">
         {engineIds.map((id) => (
-          <button key={id} type="button" className="filter-chip focus-ring" aria-pressed={engine === id} onClick={() => {
-            setEngine(id);
-            inputRef.current?.focus({ preventScroll: true });
-          }}>
+          <button
+            key={id}
+            type="button"
+            className="filter-chip focus-ring"
+            aria-pressed={engine === id}
+            onMouseDown={(event) => {
+              if (document.activeElement === inputRef.current) event.preventDefault();
+            }}
+            onClick={() => {
+              setEngine(id);
+              inputRef.current?.focus({ preventScroll: true });
+            }}
+          >
             {engines[id].label}
           </button>
         ))}
       </div>
       <Command
+        className="search-command"
         label="搜索网站"
         shouldFilter={false}
         loop
@@ -84,6 +94,7 @@ export function CommandPalette({ onOpenSite, close }: {
             data-sheet-autofocus
             autoComplete="off"
             inputMode="search"
+            enterKeyHint="search"
             placeholder={engines[engine].placeholder}
             value={query}
             onValueChange={setQuery}
