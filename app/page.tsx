@@ -239,18 +239,18 @@ export default function HomePage() {
 
       <main className="nav-shell scroll-mt-24 pb-14" id="top">
         <section className="nav-hero" aria-labelledby="page-title">
-          <div className="relative z-10 max-w-2xl">
-            <h1 id="page-title" className="text-3xl font-bold leading-tight sm:text-5xl">大学生效率导航</h1>
-            <p className="mt-3 text-sm text-emerald-50/80 sm:text-base">查学习资料、找 AI 工具和开发资源。</p>
+          <div className="min-w-0">
+            <h1 id="page-title" className="text-3xl font-bold leading-tight tracking-tight sm:text-[2.5rem] sm:leading-tight">大学生效率导航</h1>
+            <p className="mt-2 text-sm text-[var(--muted)] sm:text-base">查学习资料、找 AI 工具和开发资源。</p>
 
-            <form className="mt-7" role="search" onSubmit={handleSearch}>
+            <form className="mt-5" role="search" onSubmit={handleSearch}>
               <div className="mb-2 flex flex-wrap gap-1 sm:gap-1.5" aria-label="搜索方式" role="group">
                 {(Object.entries(searchEngines) as Array<[SearchEngineId, (typeof searchEngines)[SearchEngineId]]>).map(([id, engine]) => (
                   <button
                     key={id}
                     type="button"
                     aria-pressed={engineId === id}
-                    className="engine-button"
+                    className="engine-button focus-ring"
                     onClick={() => {
                       setEngineId(id);
                       inputRef.current?.focus({ preventScroll: true });
@@ -261,10 +261,10 @@ export default function HomePage() {
                 ))}
               </div>
               <div className="search-field">
-                <Search size={21} className="ml-3 shrink-0 text-zinc-500 sm:ml-4" aria-hidden="true" />
+                <Search size={20} className="ml-2.5 shrink-0 text-[var(--muted)] sm:ml-3" aria-hidden="true" />
                 <input
                   ref={inputRef}
-                  className="h-12 min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-500 sm:h-14"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[var(--muted)] sm:h-12"
                   type="search"
                   inputMode="search"
                   autoComplete="off"
@@ -274,7 +274,7 @@ export default function HomePage() {
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 {query && (
-                  <button type="button" className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="清空搜索" onClick={() => {
+                  <button type="button" className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[var(--muted)] hover:bg-[var(--soft)]" aria-label="清空搜索" onClick={() => {
                     setQuery("");
                     inputRef.current?.focus({ preventScroll: true });
                   }}>

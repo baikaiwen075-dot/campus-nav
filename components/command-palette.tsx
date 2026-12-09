@@ -96,7 +96,7 @@ export function CommandPalette({ onOpenSite }: { onOpenSite: (site: Site) => voi
                       onOpenSite(site);
                       dialogRef.current?.close();
                     }}
-                    className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm text-ink outline-none aria-selected:bg-emerald-50 dark:text-zinc-50 dark:aria-selected:bg-emerald-950"
+                    className="flex cursor-pointer select-none items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm text-[var(--text)] outline-none aria-selected:bg-[var(--accent-soft)]"
                   >
                     <div className="min-w-0 text-left">
                       <div className="truncate font-medium">{site.name}</div>
