@@ -216,7 +216,7 @@ export default function HomePage() {
             <span className="text-lg font-bold tracking-tight">CampusNav</span>
           </a>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <a className="header-action focus-ring hidden sm:inline-flex" href="#directory" onClick={resetFilters}>
+            <a className="header-action header-directory focus-ring" href="#directory" onClick={resetFilters}>
               网站目录
             </a>
             <CommandPalette onOpenSite={openSite} />
@@ -237,7 +237,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="nav-shell pb-14" id="top">
+      <main className="nav-shell scroll-mt-24 pb-14" id="top">
         <section className="nav-hero" aria-labelledby="page-title">
           <div className="relative z-10 max-w-2xl">
             <h1 id="page-title" className="text-3xl font-bold leading-tight sm:text-5xl">大学生效率导航</h1>

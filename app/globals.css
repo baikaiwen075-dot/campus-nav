@@ -160,6 +160,10 @@ body {
   color: var(--muted);
 }
 
+.header-directory {
+  @apply hidden whitespace-nowrap sm:inline-flex;
+}
+
 .header-action:hover {
   background: var(--soft);
   color: var(--text);
