@@ -10,7 +10,7 @@ type LinkEmotionRecord = {
 type LinkEmotionStore = Record<string, LinkEmotionRecord>;
 
 const STORAGE_KEY = "campus-nav:link-emotions";
-const LINK_SELECTOR = "a[href], [data-link-href]";
+const LINK_SELECTOR = "[data-link-href]";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ANXIOUS_AFTER_MS = 3 * DAY_MS;
 const RESENTFUL_AFTER_MS = 7 * DAY_MS;
@@ -25,7 +25,8 @@ function readStore(): LinkEmotionStore {
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as LinkEmotionStore) : {};
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    return value && typeof value === "object" && !Array.isArray(value) ? value as LinkEmotionStore : {};
   } catch {
     return {};
   }
@@ -33,14 +34,11 @@ function readStore(): LinkEmotionStore {
 
 function writeStore(store: LinkEmotionStore) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-}
-
-function getElementHref(element: Element) {
-  const dataHref = (element as HTMLElement).dataset.linkHref;
-  if (dataHref) return dataHref;
-  if (element instanceof HTMLAnchorElement) return element.href;
-  return null;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    // A disabled or full storage area should not interrupt opening links.
+  }
 }
 
 function setResentfulTitle(element: HTMLElement) {
@@ -125,7 +123,7 @@ export function useBookmarkLinkEmotions(knownHrefs: string[]) {
       }
 
       document.querySelectorAll<HTMLElement>(LINK_SELECTOR).forEach((element) => {
-        const href = getElementHref(element);
+        const href = element.dataset.linkHref;
         if (!href) return;
 
         if (!store[href]) {

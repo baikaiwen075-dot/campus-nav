@@ -1,97 +1,27 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
-  ArrowUpRight,
-  BookOpen,
-  Brain,
-  Check,
-  Code2,
-  Compass,
-  Download,
-  ExternalLink,
-  FileText,
-  Flame,
-  Globe2,
-  Heart,
-  Mail,
-  Moon,
-  Palette,
-  Plus,
-  Search,
-  Sparkles,
-  Star,
-  Sun,
-  Tv
+  ArrowDownRight, ArrowUpRight, ChevronDown, Compass, Moon, Plus, Search, SlidersHorizontal, Sun, X
 } from "lucide-react";
+import { CommandPalette } from "@/components/command-palette";
+import { categoryIcons, QuickPanel, SiteCard } from "@/components/site-directory";
 import { sites } from "@/data/sites";
-import type { Site, SiteCategory } from "@/lib/types";
-import {
-  accessTone,
-  isProbablyUrl,
-  normalizeUrl,
-  searchSites
-} from "@/lib/site-utils";
-import {
-  recordBookmarkLinkClick,
-  useBookmarkLinkEmotions
-} from "@/lib/use-bookmark-link-emotions";
-import clsx from "clsx";
+import { accessTone, searchSites, toWebUrl } from "@/lib/site-utils";
+import type { AccessStatus, Site, SiteCategory } from "@/lib/types";
+import { recordBookmarkLinkClick, useBookmarkLinkEmotions } from "@/lib/use-bookmark-link-emotions";
 
-type NavCategory = SiteCategory | "全部";
-type SearchEngineId = "google" | "baidu" | "bing" | "github" | "site";
+type DirectoryView = SiteCategory | "精选推荐" | "全部网站";
 
-const categoryIcon: Record<SiteCategory, React.ElementType> = {
-  学习资源: BookOpen,
-  AI工具: Brain,
-  视频娱乐: Tv,
-  极客基建与社区: Globe2,
-  常用邮箱: Mail,
-  学习与效率: BookOpen,
-  实用工具: FileText,
-  开发者专区: Code2,
-  设计资源: Palette,
-  娱乐信息: Tv,
-  外网精选: Globe2,
-  小众神器: Sparkles
+const searchEngines = {
+  site: { label: "站内", placeholder: "搜索网址、工具或标签" },
+  google: { label: "Google", placeholder: "使用 Google 搜索", url: "https://www.google.com/search?q=" },
+  baidu: { label: "百度", placeholder: "使用百度搜索", url: "https://www.baidu.com/s?wd=" },
+  bing: { label: "Bing", placeholder: "使用 Bing 搜索", url: "https://www.bing.com/search?q=" },
+  github: { label: "GitHub", placeholder: "在 GitHub 搜索项目或代码", url: "https://github.com/search?q=" }
 };
-
-const searchEngines: Array<{
-  id: SearchEngineId;
-  label: string;
-  placeholder: string;
-  buildUrl?: (query: string) => string;
-}> = [
-  {
-    id: "google",
-    label: "Google",
-    placeholder: "Google 搜索...",
-    buildUrl: (query) => `https://www.google.com/search?q=${encodeURIComponent(query)}`
-  },
-  {
-    id: "baidu",
-    label: "百度",
-    placeholder: "百度搜索...",
-    buildUrl: (query) => `https://www.baidu.com/s?wd=${encodeURIComponent(query)}`
-  },
-  {
-    id: "bing",
-    label: "Bing",
-    placeholder: "Bing 搜索...",
-    buildUrl: (query) => `https://www.bing.com/search?q=${encodeURIComponent(query)}`
-  },
-  {
-    id: "github",
-    label: "GitHub",
-    placeholder: "搜索 GitHub 项目、代码或开发资源...",
-    buildUrl: (query) => `https://github.com/search?q=${encodeURIComponent(query)}`
-  },
-  {
-    id: "site",
-    label: "站内",
-    placeholder: "搜索站内网址，或输入网址直接打开..."
-  }
-];
+type SearchEngineId = keyof typeof searchEngines;
 
 const storageKeys = {
   favorites: "campus-nav:favorites",
@@ -102,30 +32,66 @@ const storageKeys = {
 
 const defaultQuick = ["chatgpt", "kimi", "icourse", "github", "ilovepdf", "today-hot"];
 const bookmarkHrefs = sites.map((site) => site.url);
+const recommendedSites = sites.filter((site) => site.featured || site.niche).slice(0, 12);
+const sitesById = new Map(sites.map((site) => [site.id, site]));
+const sitesByCategory = new Map<SiteCategory, Site[]>();
+for (const site of sites) {
+  const categorySites = sitesByCategory.get(site.category) ?? [];
+  categorySites.push(site);
+  sitesByCategory.set(site.category, categorySites);
+}
+
+const directoryViews = [
+  { name: "精选推荐", count: recommendedSites.length },
+  { name: "全部网站", count: sites.length },
+  ...Array.from(sitesByCategory, ([name, items]) => ({ name, count: items.length }))
+] satisfies Array<{ name: DirectoryView; count: number }>;
+
+function readStorage(key: string) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Keep the current session usable when the browser blocks storage.
+  }
+}
 
 function readList(key: string, fallback: string[]) {
-  if (typeof window === "undefined") return fallback;
   try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as string[]) : fallback;
+    const raw = readStorage(key);
+    const value: unknown = raw === null ? fallback : JSON.parse(raw);
+    return Array.isArray(value) ? value.filter((id) => typeof id === "string") : fallback;
   } catch {
     return fallback;
   }
 }
 
-function writeList(key: string, value: string[]) {
-  window.localStorage.setItem(key, JSON.stringify(value));
+function resolveSites(ids: string[]) {
+  return ids.flatMap((id) => {
+    const site = sitesById.get(id);
+    return site ? [site] : [];
+  });
 }
 
 export default function HomePage() {
   const [query, setQuery] = useState("");
-  const [selectedSearchEngine, setSelectedSearchEngine] = useState<SearchEngineId>("baidu");
-  const [activeTab, setActiveTab] = useState<NavCategory>("全部");
+  const [engineId, setEngineId] = useState<SearchEngineId>("site");
+  const [view, setView] = useState<DirectoryView>("精选推荐");
+  const [subgroup, setSubgroup] = useState("");
+  const [access, setAccess] = useState<AccessStatus | "">("");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [quick, setQuick] = useState<string[]>(defaultQuick);
   const [dark, setDark] = useState(false);
-  const [shortcutHint, setShortcutHint] = useState("Ctrl B");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLHeadingElement>(null);
 
   useBookmarkLinkEmotions(bookmarkHrefs);
 
@@ -133,78 +99,59 @@ export default function HomePage() {
     setFavorites(readList(storageKeys.favorites, []));
     setRecent(readList(storageKeys.recent, []));
     setQuick(readList(storageKeys.quick, defaultQuick));
-    const savedTheme = window.localStorage.getItem(storageKeys.theme);
+
+    const savedTheme = readStorage(storageKeys.theme);
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isAppleDevice = /Mac|iPhone|iPad|iPod/i.test(window.navigator.platform);
-    setDark(savedTheme ? savedTheme === "dark" : prefersDark);
-    setShortcutHint(isAppleDevice ? "⌘ B" : "Ctrl B");
+    const useDark = savedTheme ? savedTheme === "dark" : prefersDark;
+    document.documentElement.classList.toggle("dark", useDark);
+    setDark(useDark);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    window.localStorage.setItem(storageKeys.theme, dark ? "dark" : "light");
-  }, [dark]);
-
-  const tabCategories = useMemo(
-    () => Array.from(new Set(sites.map((site) => site.category))),
-    []
+  const isSiteSearch = engineId === "site" && query.trim().length > 0;
+  const activeView = isSiteSearch && view === "精选推荐" ? "全部网站" : view;
+  const categorySites = useMemo(() => {
+    if (activeView === "精选推荐") return recommendedSites;
+    if (activeView === "全部网站") return sites;
+    return sitesByCategory.get(activeView) ?? [];
+  }, [activeView]);
+  const subgroups = useMemo(
+    () => Array.from(new Set(categorySites.map((site) => site.group))),
+    [categorySites]
   );
-
-  const tabs = useMemo<NavCategory[]>(() => ["全部", ...tabCategories], [tabCategories]);
 
   const filteredSites = useMemo(() => {
-    const tabFiltered =
-      activeTab === "全部"
-        ? sites
-        : sites.filter((site) => site.category === activeTab);
+    const matchingFilters = categorySites.filter(
+      (site) => (!subgroup || site.group === subgroup) && (!access || site.access === access)
+    );
+    return isSiteSearch ? searchSites(matchingFilters, query) : matchingFilters;
+  }, [categorySites, subgroup, access, isSiteSearch, query]);
 
-    return searchSites(tabFiltered, selectedSearchEngine === "site" ? query : "");
-  }, [activeTab, query, selectedSearchEngine]);
+  const title = isSiteSearch ? "站内搜索结果" : activeView;
 
-  const groupedFilteredSites = useMemo(
-    () =>
-      tabCategories
-        .map((category) => ({
-          category,
-          sites: filteredSites.filter((site) => site.category === category)
-        }))
-        .filter((group) => group.sites.length > 0),
-    [filteredSites, tabCategories]
-  );
+  function selectView(next: DirectoryView) {
+    setView(next);
+    setSubgroup("");
+    if (next === "精选推荐") {
+      setQuery("");
+      setAccess("");
+    }
+  }
 
-  const selectedEngine =
-    searchEngines.find((engine) => engine.id === selectedSearchEngine) ?? searchEngines[0];
-
-  const quickSites = useMemo(
-    () => quick.map((id) => sites.find((site) => site.id === id)).filter(Boolean) as Site[],
-    [quick]
-  );
-
-  const favoriteSites = useMemo(
-    () => favorites.map((id) => sites.find((site) => site.id === id)).filter(Boolean) as Site[],
-    [favorites]
-  );
-
-  const recentSites = useMemo(
-    () => recent.map((id) => sites.find((site) => site.id === id)).filter(Boolean) as Site[],
-    [recent]
-  );
-
-  const recommendedSites = useMemo(
-    () => sites.filter((site) => site.featured || site.niche).slice(0, 12),
-    []
-  );
-
-  const isSiteSearch = selectedSearchEngine === "site" && query.trim().length > 0;
+  function resetFilters() {
+    setQuery("");
+    setView("全部网站");
+    setSubgroup("");
+    setAccess("");
+  }
 
   function rememberVisit(site: Site) {
+    recordBookmarkLinkClick(site.url);
     const next = [site.id, ...recent.filter((id) => id !== site.id)].slice(0, 8);
     setRecent(next);
-    writeList(storageKeys.recent, next);
+    writeStorage(storageKeys.recent, JSON.stringify(next));
   }
 
   function openSite(site: Site) {
-    recordBookmarkLinkClick(site.url);
     rememberVisit(site);
     window.open(site.url, "_blank", "noopener,noreferrer");
   }
@@ -214,7 +161,7 @@ export default function HomePage() {
       ? favorites.filter((id) => id !== site.id)
       : [site.id, ...favorites].slice(0, 60);
     setFavorites(next);
-    writeList(storageKeys.favorites, next);
+    writeStorage(storageKeys.favorites, JSON.stringify(next));
   }
 
   function toggleQuick(site: Site) {
@@ -222,7 +169,14 @@ export default function HomePage() {
       ? quick.filter((id) => id !== site.id)
       : [...quick, site.id].slice(0, 10);
     setQuick(next);
-    writeList(storageKeys.quick, next);
+    writeStorage(storageKeys.quick, JSON.stringify(next));
+  }
+
+  function toggleTheme() {
+    const next = !dark;
+    document.documentElement.classList.toggle("dark", next);
+    setDark(next);
+    writeStorage(storageKeys.theme, next ? "dark" : "light");
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -230,434 +184,216 @@ export default function HomePage() {
     const keyword = query.trim();
     if (!keyword) return;
 
-    if (selectedEngine.id !== "site" && selectedEngine.buildUrl) {
-      window.open(selectedEngine.buildUrl(keyword), "_blank", "noopener,noreferrer");
+    if (engineId !== "site") {
+      window.open(`${searchEngines[engineId].url}${encodeURIComponent(keyword)}`, "_blank", "noopener,noreferrer");
       return;
     }
 
-    if (isProbablyUrl(keyword)) {
-      window.open(normalizeUrl(keyword), "_blank", "noopener,noreferrer");
+    const exact = filteredSites.find((site) => site.name.toLowerCase() === keyword.toLowerCase());
+    if (exact) {
+      openSite(exact);
       return;
     }
 
-    const exact = filteredSites.find(
-      (site) => site.name.toLowerCase() === keyword.toLowerCase()
-    );
-    if (exact) openSite(exact);
+    const url = toWebUrl(keyword);
+    if (url) {
+      const known = sites.find((site) => toWebUrl(site.url) === url);
+      if (known) openSite(known);
+      else window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    resultsRef.current?.focus({ preventScroll: true });
+    resultsRef.current?.scrollIntoView({ block: "start" });
   }
 
   return (
-    <main className="min-h-screen bg-mist text-ink transition-colors dark:bg-zinc-950 dark:text-zinc-50">
-      <header className="sticky top-0 z-30 border-b border-line bg-white/86 backdrop-blur-xl dark:bg-zinc-950/86">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <button
-            className="focus-ring flex items-center gap-2 rounded-lg px-2 py-1 text-left"
-            onClick={() => {
-              setActiveTab("全部");
-              setQuery("");
-            }}
-          >
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-ink text-white dark:bg-white dark:text-ink">
-              <Compass className="h-5 w-5" />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold leading-4">CampusNav</span>
-              <span className="block text-xs text-zinc-500 dark:text-zinc-400">学生效率入口</span>
-            </span>
-          </button>
-
-          <div className="flex items-center gap-2">
+    <>
+      <header className="nav-header">
+        <div className="nav-shell flex min-h-16 items-center justify-between gap-2">
+          <a className="focus-ring flex items-center gap-2.5 rounded-lg" href="#top" onClick={() => selectView("精选推荐")}>
+            <span className="brand-mark"><Compass size={21} aria-hidden="true" /></span>
+            <span className="text-lg font-bold tracking-tight">CampusNav</span>
+          </a>
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <a className="header-action focus-ring hidden sm:inline-flex" href="#directory" onClick={resetFilters}>
+              网站目录
+            </a>
+            <CommandPalette onOpenSite={openSite} />
             <button
-              className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-              onClick={() =>
-                window.open("https://wj.qq.com/s2/26537466/a29d/", "_blank", "noopener,noreferrer")
-              }
-              title="投稿"
+              type="button"
+              className="header-action focus-ring"
+              onClick={toggleTheme}
+              aria-label={dark ? "切换浅色模式" : "切换深色模式"}
+              title={dark ? "切换浅色模式" : "切换深色模式"}
             >
-              <Plus className="h-4 w-4" />
+              {dark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
-            <button
-              className="focus-ring grid h-9 w-9 place-items-center rounded-lg border border-line bg-white text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-              onClick={() => setDark((value) => !value)}
-              title={dark ? "浅色模式" : "深色模式"}
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <a className="header-action submit-link focus-ring" href="https://wj.qq.com/s2/26537466/a29d/" target="_blank" rel="noopener noreferrer" aria-label="投稿网站">
+              <Plus size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">投稿</span>
+            </a>
           </div>
         </div>
       </header>
 
-      <section className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1 text-xs text-zinc-600 shadow-sm dark:bg-zinc-900 dark:text-zinc-300">
-            <Flame className="h-3.5 w-3.5 text-orange-500" />
-            精选学习、AI、开发和小众效率工具
-          </div>
-          <h1 className="text-balance text-4xl font-semibold tracking-normal sm:text-5xl">
-            大学生的一站式效率导航
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-300 sm:text-base">
-            搜工具、直达网址、收藏常用入口，并快速判断外网工具是否适合当前网络环境。
-          </p>
+      <main className="nav-shell pb-14" id="top">
+        <section className="nav-hero" aria-labelledby="page-title">
+          <div className="relative z-10 max-w-2xl">
+            <h1 id="page-title" className="text-3xl font-bold leading-tight sm:text-5xl">大学生效率导航</h1>
+            <p className="mt-3 text-sm text-emerald-50/80 sm:text-base">查学习资料、找 AI 工具和开发资源。</p>
 
-          <form onSubmit={handleSearch} className="mt-8">
-            <div className="mb-2 flex flex-wrap justify-center gap-1.5">
-              {searchEngines.map((engine) => (
-                <button
-                  key={engine.id}
-                  type="button"
-                  onClick={() => setSelectedSearchEngine(engine.id)}
-                  className={clsx(
-                    "focus-ring h-8 rounded-lg px-3 text-sm font-medium transition",
-                    selectedSearchEngine === engine.id
-                      ? "bg-ink text-white shadow-sm dark:bg-white dark:text-ink"
-                      : "text-zinc-500 hover:bg-white hover:text-ink dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
-                  )}
-                >
-                  {engine.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-line bg-white px-4 shadow-soft dark:bg-zinc-900">
-              <Search className="h-5 w-5 shrink-0 text-zinc-400" />
-              <input
-                className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-zinc-400"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={selectedEngine.placeholder}
-              />
-              <span className="hidden shrink-0 select-none rounded-lg border border-line bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-400 shadow-sm dark:bg-zinc-950 dark:text-zinc-500 sm:inline-flex">
-                {shortcutHint}
-              </span>
-              <button className="focus-ring hidden rounded-lg bg-ink px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-ink sm:inline-flex">
-                搜索
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <nav className="mt-8 border-b border-line">
-          <div className="flex gap-6 overflow-x-auto thin-scrollbar">
-            {tabs.map((tab) => {
-            const Icon = tab === "全部" ? Compass : categoryIcon[tab];
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={clsx(
-                  "focus-ring inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-0.5 pb-1 text-sm font-medium transition",
-                  activeTab === tab
-                    ? "border-blue-500 text-ink dark:text-white"
-                    : "border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {tab === "全部" ? "全部 Home" : tab}
-              </button>
-            );
-          })}
-          </div>
-        </nav>
-
-        <QuickPanel
-          quickSites={quickSites}
-          favoriteSites={favoriteSites}
-          recentSites={recentSites}
-          onOpen={openSite}
-        />
-
-        <section key={`${activeTab}-${isSiteSearch ? query : "browse"}`} className="mt-10 animate-fade-in">
-          {activeTab === "全部" && !isSiteSearch ? (
-            <CategoryPanel
-              title="精选推荐"
-              eyebrow="Home"
-              icon={Sparkles}
-              sites={recommendedSites}
-              favorites={favorites}
-              quick={quick}
-              onOpen={openSite}
-              onFavorite={toggleFavorite}
-              onQuick={toggleQuick}
-              showReason
-            />
-          ) : activeTab === "全部" ? (
-            <div className="space-y-8">
-              <ResultHeader title="站内搜索结果" count={filteredSites.length} />
-              {groupedFilteredSites.map((group) => (
-                <CategoryPanel
-                  key={group.category}
-                  title={group.category}
-                  eyebrow="Search"
-                  icon={categoryIcon[group.category]}
-                  sites={group.sites}
-                  favorites={favorites}
-                  quick={quick}
-                  onOpen={openSite}
-                  onFavorite={toggleFavorite}
-                  onQuick={toggleQuick}
+            <form className="mt-7" role="search" onSubmit={handleSearch}>
+              <div className="mb-2 flex flex-wrap gap-1 sm:gap-1.5" aria-label="搜索方式" role="group">
+                {(Object.entries(searchEngines) as Array<[SearchEngineId, (typeof searchEngines)[SearchEngineId]]>).map(([id, engine]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={engineId === id}
+                    className="engine-button"
+                    onClick={() => {
+                      setEngineId(id);
+                      inputRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {engine.label}
+                  </button>
+                ))}
+              </div>
+              <div className="search-field">
+                <Search size={21} className="ml-3 shrink-0 text-zinc-500 sm:ml-4" aria-hidden="true" />
+                <input
+                  ref={inputRef}
+                  className="h-12 min-w-0 flex-1 bg-transparent text-base text-zinc-900 outline-none placeholder:text-zinc-500 sm:h-14"
+                  type="search"
+                  inputMode="search"
+                  autoComplete="off"
+                  value={query}
+                  aria-label={searchEngines[engineId].placeholder}
+                  placeholder={searchEngines[engineId].placeholder}
+                  onChange={(event) => setQuery(event.target.value)}
                 />
-              ))}
-            </div>
-          ) : (
-            <CategoryPanel
-              title={activeTab}
-              eyebrow="Category"
-              icon={categoryIcon[activeTab]}
-              sites={filteredSites}
-              favorites={favorites}
-              quick={quick}
-              onOpen={openSite}
-              onFavorite={toggleFavorite}
-              onQuick={toggleQuick}
-              showReason={activeTab === "小众神器"}
-            />
-          )}
+                {query && (
+                  <button type="button" className="focus-ring grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100" aria-label="清空搜索" onClick={() => {
+                    setQuery("");
+                    inputRef.current?.focus({ preventScroll: true });
+                  }}>
+                    <X size={17} />
+                  </button>
+                )}
+                <button className="search-submit focus-ring" type="submit">搜索</button>
+              </div>
+            </form>
+          </div>
+          <a className="hero-directory focus-ring" href="#directory" onClick={resetFilters}>
+            浏览网站目录
+            <ArrowDownRight size={18} aria-hidden="true" />
+          </a>
         </section>
-      </section>
 
-      <footer className="border-t border-line px-4 py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-        CampusNav 数据可通过 <code className="rounded bg-white px-1.5 py-0.5 dark:bg-zinc-900">/api/sites</code> 访问，后续可接入登录、审核后台和开放 API。
+        {!isSiteSearch && (
+          <QuickPanel
+            quickSites={resolveSites(quick)}
+            favoriteSites={resolveSites(favorites)}
+            recentSites={resolveSites(recent)}
+            onVisit={rememberVisit}
+          />
+        )}
+
+        <section id="directory" className="directory-layout" aria-labelledby="directory-title">
+          <nav className="category-menu" aria-label="网站分类">
+            <p className="mb-2 px-3 pt-1 text-xs font-semibold text-zinc-600 dark:text-zinc-400">网站目录</p>
+            {directoryViews.map(({ name, count }) => {
+              const Icon = categoryIcons[name];
+              return (
+                <button key={name} type="button" className="category-button focus-ring" aria-pressed={activeView === name} onClick={() => selectView(name)}>
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{name}</span>
+                  <span className="category-count">{count}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="min-w-0">
+            <div className="directory-heading">
+              <div>
+                <h2 id="directory-title" ref={resultsRef} tabIndex={-1} className="scroll-mt-24 rounded text-2xl font-bold tracking-tight outline-none sm:text-[1.75rem]">{title}</h2>
+                <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400" role="status">
+                  {isSiteSearch && `${activeView} · `}{filteredSites.length} 个网站
+                </p>
+              </div>
+              <div className="directory-filters">
+                <label className="directory-select md:hidden">
+                  <span className="sr-only">网站分类</span>
+                  <select className="focus-ring" value={activeView} onChange={(event) => selectView(event.target.value as DirectoryView)}>
+                    {directoryViews.map(({ name }) => <option key={name}>{name}</option>)}
+                  </select>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </label>
+                <label className="directory-select has-icon">
+                  <SlidersHorizontal size={15} className="select-icon" aria-hidden="true" />
+                  <span className="sr-only">访问条件</span>
+                  <select className="focus-ring" value={access} onChange={(event) => setAccess(event.target.value as AccessStatus | "")}>
+                    <option value="">全部访问条件</option>
+                    {Object.keys(accessTone).map((status) => <option key={status}>{status}</option>)}
+                  </select>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </label>
+              </div>
+            </div>
+
+            {activeView !== "精选推荐" && activeView !== "全部网站" && subgroups.length > 1 && (
+              <div className="subgroup-filters" role="group" aria-label="子分类">
+                {["", ...subgroups].map((group) => (
+                  <button
+                    key={group}
+                    className="subgroup-button focus-ring"
+                    aria-pressed={group === subgroup}
+                    type="button"
+                    onClick={() => setSubgroup(group)}
+                  >
+                    {group || "全部"}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filteredSites.length ? (
+              <div className="site-grid">
+                {filteredSites.map((site) => (
+                  <SiteCard
+                    key={site.id}
+                    site={site}
+                    favorite={favorites.includes(site.id)}
+                    quick={quick.includes(site.id)}
+                    quickFull={quick.length >= 10 && !quick.includes(site.id)}
+                    onVisit={rememberVisit}
+                    onFavorite={toggleFavorite}
+                    onQuick={toggleQuick}
+                    showReason={activeView === "精选推荐" || activeView === "小众神器"}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="nav-panel px-5 py-12 text-center">
+                <Search size={24} className="mx-auto mb-3 text-zinc-400" aria-hidden="true" />
+                <p className="font-semibold">没有找到匹配的网站</p>
+                <button className="empty-reset focus-ring mt-4 rounded-lg px-3 py-1.5 text-sm font-semibold" type="button" onClick={resetFilters}>
+                  清除搜索和筛选
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <footer className="nav-footer">
+        <div className="nav-shell flex flex-wrap items-center justify-between gap-3 py-5 text-sm text-zinc-600 dark:text-zinc-400">
+          <span className="font-semibold">CampusNav</span>
+          <a href="/api/sites" className="focus-ring inline-flex items-center gap-1 rounded hover:underline">站点数据 API <ArrowUpRight size={14} aria-hidden="true" /></a>
+        </div>
       </footer>
-
-    </main>
-  );
-}
-
-function QuickPanel({
-  quickSites,
-  favoriteSites,
-  recentSites,
-  onOpen
-}: {
-  quickSites: Site[];
-  favoriteSites: Site[];
-  recentSites: Site[];
-  onOpen: (site: Site) => void;
-}) {
-  return (
-    <section className="mt-8 grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm dark:bg-zinc-900">
-        <div className="mb-3 flex items-center gap-2">
-          <Star className="h-4 w-4 text-amber-500" />
-          <h2 className="text-sm font-semibold">常用快捷入口</h2>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {quickSites.map((site) => (
-            <button
-              key={site.id}
-              data-link-href={site.url}
-              onClick={() => onOpen(site)}
-              className="focus-ring flex h-14 items-center justify-between rounded-lg border border-line px-3 text-left transition hover:border-zinc-300 dark:hover:border-zinc-700"
-            >
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{site.name}</span>
-                <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
-                  {site.group}
-                </span>
-              </span>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400" />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-white p-4 shadow-sm dark:bg-zinc-900">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Heart className="h-4 w-4 text-rose-500" />
-            <h2 className="text-sm font-semibold">收藏 / 最近访问</h2>
-          </div>
-          <Download className="h-4 w-4 text-zinc-400" />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {[...favoriteSites, ...recentSites]
-            .filter((site, index, arr) => arr.findIndex((item) => item.id === site.id) === index)
-            .slice(0, 8)
-            .map((site) => (
-              <button
-                key={site.id}
-                data-link-href={site.url}
-                onClick={() => onOpen(site)}
-                className="focus-ring rounded-lg border border-line px-2.5 py-1.5 text-xs text-zinc-600 hover:text-ink dark:text-zinc-300 dark:hover:text-white"
-              >
-                {site.name}
-              </button>
-            ))}
-          {favoriteSites.length === 0 && recentSites.length === 0 && (
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              打开或收藏网站后，这里会变成你的个人入口。
-            </p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ResultHeader({ title, count }: { title: string; count: number }) {
-  return (
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-          Directory
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold">{title}</h2>
-      </div>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">{count} 个结果</p>
-    </div>
-  );
-}
-
-function CategoryPanel({
-  title,
-  eyebrow,
-  icon: Icon,
-  sites: sectionSites,
-  favorites,
-  quick,
-  onOpen,
-  onFavorite,
-  onQuick,
-  showReason = false
-}: {
-  title: string;
-  eyebrow: string;
-  icon: React.ElementType;
-  sites: Site[];
-  favorites: string[];
-  quick: string[];
-  onOpen: (site: Site) => void;
-  onFavorite: (site: Site) => void;
-  onQuick: (site: Site) => void;
-  showReason?: boolean;
-}) {
-  return (
-    <div>
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-zinc-700 ring-1 ring-line dark:bg-zinc-900 dark:text-zinc-200">
-            <Icon className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              {eyebrow}
-            </p>
-            <h2 className="text-xl font-semibold">{title}</h2>
-          </div>
-        </div>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{sectionSites.length} 个结果</p>
-      </div>
-      {sectionSites.length > 0 ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {sectionSites.map((site) => (
-            <SiteCard
-              key={`${title}-${site.id}`}
-              site={site}
-              favorite={favorites.includes(site.id)}
-              quick={quick.includes(site.id)}
-              onOpen={onOpen}
-              onFavorite={onFavorite}
-              onQuick={onQuick}
-              showReason={showReason}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-line bg-white p-8 text-center text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-          没有找到匹配的网站
-        </div>
-      )}
-    </div>
-  );
-}
-
-function SiteCard({
-  site,
-  favorite,
-  quick,
-  onOpen,
-  onFavorite,
-  onQuick,
-  showReason = false
-}: {
-  site: Site;
-  favorite: boolean;
-  quick: boolean;
-  onOpen: (site: Site) => void;
-  onFavorite: (site: Site) => void;
-  onQuick: (site: Site) => void;
-  showReason?: boolean;
-}) {
-  return (
-    <article className="rounded-lg border border-line bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-soft dark:bg-zinc-900">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <button
-            data-link-href={site.url}
-            onClick={() => onOpen(site)}
-            className="focus-ring group flex max-w-full items-center gap-1 rounded text-left"
-          >
-            <h3 className="truncate text-base font-semibold">{site.name}</h3>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400 transition group-hover:text-zinc-700 dark:group-hover:text-zinc-200" />
-          </button>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {site.category} · {site.group}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-1">
-          <button
-            onClick={() => onFavorite(site)}
-            className={clsx(
-              "focus-ring grid h-8 w-8 place-items-center rounded-lg border border-line",
-              favorite ? "bg-rose-50 text-rose-600 dark:bg-rose-400/10" : "text-zinc-400"
-            )}
-            title={favorite ? "取消收藏" : "收藏"}
-          >
-            <Heart className={clsx("h-4 w-4", favorite && "fill-current")} />
-          </button>
-          <button
-            onClick={() => onQuick(site)}
-            className={clsx(
-              "focus-ring grid h-8 w-8 place-items-center rounded-lg border border-line",
-              quick ? "bg-amber-50 text-amber-600 dark:bg-amber-400/10" : "text-zinc-400"
-            )}
-            title={quick ? "移出首页快捷" : "加入首页快捷"}
-          >
-            {quick ? <Check className="h-4 w-4" /> : <Star className="h-4 w-4" />}
-          </button>
-        </div>
-      </div>
-      <p className="mt-3 min-h-10 text-sm leading-5 text-zinc-600 dark:text-zinc-300">
-        {site.description}
-      </p>
-      {showReason && site.reason && (
-        <p className="mt-2 rounded-lg bg-zinc-50 p-2 text-xs leading-5 text-zinc-600 dark:bg-zinc-950 dark:text-zinc-300">
-          {site.reason}
-        </p>
-      )}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span
-          className={clsx(
-            "rounded-full px-2 py-1 text-xs ring-1",
-            accessTone[site.access]
-          )}
-        >
-          {site.access === "国内可用" ? "✅ " : site.access === "需要代理" ? "⚠️ " : site.access === "仅本人登录" ? "🔒 " : "◐ "}
-          {site.access}
-        </span>
-        <span className="rounded-full bg-zinc-100 px-2 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-          {site.region}
-        </span>
-        {site.tags.slice(0, 3).map((tag) => (
-          <span
-            key={tag}
-            className="rounded-full bg-zinc-100 px-2 py-1 text-xs text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
-      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{site.studentFit}</p>
-    </article>
+    </>
   );
 }
