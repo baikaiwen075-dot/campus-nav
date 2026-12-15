@@ -574,10 +574,9 @@ body:has(.nav-sheet[open]) {
 .directory-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   border-radius: 10px;
-  background-color: var(--white);
 }
 
 .directory-icon-brand {
@@ -586,7 +585,7 @@ body:has(.nav-sheet[open]) {
 }
 
 .directory-icon-letter {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 750;
 }
 

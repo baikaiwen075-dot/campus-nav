@@ -146,7 +146,7 @@ function DirectoryResults({ category, access, onAccessChange, availabilityToggle
             return (
               <li className="directory-card" key={site.id}>
                 <a className="directory-card-link focus-ring" href={site.url} target="_blank" rel="noopener noreferrer"
-                  title={[site.description, site.reason, site.studentFit].filter(Boolean).join(" · ")}
+                  title={[site.description, site.reason, site.studentFit].filter(Boolean).join(" · ") + "\n" + site.url}
                   onClick={() => onVisit(site)}
                   onAuxClick={(event) => handleMiddleClick(event, site, onVisit)}
                 >
