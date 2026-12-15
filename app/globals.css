@@ -754,3 +754,116 @@ body:has(.nav-sheet[open]) {
     transition-duration: 0ms;
   }
 }
+
+/* CampusNav night sky. Keep the existing light dialogs and navigation behavior. */
+body {
+  isolation: isolate;
+  background-color: #0c142a;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #0c142a url("/campus-night-sky.svg") center / cover no-repeat;
+}
+
+.home-shell {
+  --night-ink: #f4f7ff;
+  --night-muted: #c6d0e4;
+  --night-accent: #a9ccff;
+  --night-line: #92aed647;
+  --night-panel: #1c2946de;
+  --night-panel-hover: #283954ee;
+  --night-selected: #2b4a74;
+}
+
+.home-title { color: var(--night-ink); }
+.home-title svg, .submit-link { color: var(--night-accent); }
+.submit-link:hover { background-color: #294263b8; }
+
+.directory-toolbar .home-control,
+.inline-directory .directory-select select {
+  color: var(--night-ink);
+  background-color: var(--night-panel);
+  box-shadow: inset 0 0 0 1px var(--night-line);
+}
+
+.directory-toolbar .favorite-control { color: var(--night-accent); }
+.directory-toolbar .home-control:hover,
+.inline-directory .directory-select select:hover {
+  background-color: var(--night-panel-hover);
+}
+
+.directory-toolbar .home-control svg,
+.inline-directory .directory-select svg {
+  color: var(--night-muted);
+}
+
+.inline-directory .directory-select select { color-scheme: dark; }
+.inline-directory .directory-select option { background-color: #182540; color: var(--night-ink); }
+
+.inline-directory .availability-control,
+.inline-directory .directory-category,
+.inline-directory .result-count,
+.inline-directory .sheet-empty {
+  color: var(--night-muted);
+}
+
+.inline-directory .switch-track { background-color: #627691; }
+.inline-directory .availability-control[aria-checked="true"] .switch-track { background-color: #247a58; }
+.directory-toolbar .focus-ring:focus-visible,
+.inline-directory .focus-ring:focus-visible,
+.home-header .focus-ring:focus-visible { outline-color: var(--night-accent); }
+
+.inline-directory .directory-categories { border-color: var(--night-line); }
+.inline-directory .directory-category:hover { background-color: var(--night-panel-hover); }
+
+.inline-directory .directory-category[aria-pressed="true"] {
+  color: #e1edff;
+  background-color: var(--night-selected);
+}
+
+.inline-directory .directory-card {
+  background-color: var(--night-panel);
+  border-color: var(--night-line);
+  color: var(--night-ink);
+  box-shadow: 0 5px 14px #0509193d;
+}
+
+.inline-directory .directory-card:hover,
+.inline-directory .directory-card:focus-within {
+  border-color: #a2c8ff82;
+  background-color: var(--night-panel-hover);
+}
+
+.inline-directory .directory-card-link:hover .directory-name { color: #d7e8ff; }
+.inline-directory .directory-arrow,
+.inline-directory .card-action { color: var(--night-muted); }
+.inline-directory .card-action:hover:not(:disabled) { background-color: #b4ceff26; }
+.inline-directory .card-action[aria-pressed="true"] {
+  color: #bbd8ff;
+  background-color: var(--night-selected);
+}
+
+.inline-directory .directory-access {
+  padding-inline: 5px;
+  border-radius: 4px;
+  line-height: 1.5;
+}
+
+.inline-directory .directory-access[data-access="国内可用"] { color: #a7f3d0; background: #133e37; }
+.inline-directory .directory-access[data-access="需要代理"] { color: #ffe2a0; background: #4a3726; }
+.inline-directory .directory-access[data-access="部分可用"] { color: #bbe1ff; background: #203d60; }
+.inline-directory .directory-access[data-access="仅本人登录"] { color: #e4e8f2; background: #37435d; }
+
+.inline-directory .directory-icon[data-site-icon="github"],
+.inline-directory .directory-icon[data-site-icon="unsplash"],
+.inline-directory .directory-icon[data-site-icon="chatgpt"],
+.inline-directory .directory-icon[data-site-icon="claude-ip-check"] {
+  filter: invert(1);
+}
+
+.nav-sheet::backdrop { background: #050915b8; }
