@@ -1,16 +1,5 @@
-export type SiteCategory =
-  | "学习资源"
-  | "AI工具"
-  | "视频娱乐"
-  | "极客基建与社区"
-  | "常用邮箱"
-  | "学习与效率"
-  | "实用工具"
-  | "开发者专区"
-  | "设计资源"
-  | "娱乐信息"
-  | "外网精选"
-  | "小众神器";
+// Categories can be renamed or added by the directory owner.
+export type SiteCategory = string;
 
 export type AccessStatus = "国内可用" | "需要代理" | "部分可用" | "仅本人登录";
 

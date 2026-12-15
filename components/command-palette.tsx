@@ -3,7 +3,6 @@
 import { useMemo, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { ArrowUpRight, Search } from "lucide-react";
-import { sites } from "@/data/sites";
 import { searchSites, toWebUrl } from "@/lib/site-utils";
 import type { Site } from "@/lib/types";
 
@@ -16,9 +15,9 @@ const engines = {
 };
 type EngineId = keyof typeof engines;
 const engineIds: EngineId[] = ["site", "google", "baidu", "bing", "github"];
-const suggested = sites.filter((site) => site.featured).slice(0, 6);
 
-export function CommandPalette({ onOpenSite, close }: {
+export function CommandPalette({ sites, onOpenSite, close }: {
+  sites: Site[];
   onOpenSite: (site: Site) => void;
   close: () => void;
 }) {
@@ -26,7 +25,7 @@ export function CommandPalette({ onOpenSite, close }: {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const keyword = query.trim();
-  const results = useMemo(() => keyword ? searchSites(sites, keyword) : suggested, [keyword]);
+  const results = useMemo(() => keyword ? searchSites(sites, keyword) : sites.filter((site) => site.featured).slice(0, 6), [keyword, sites]);
   const isSite = engine === "site";
   const directUrl = isSite && !results.some((site) => site.name.toLowerCase() === keyword.toLowerCase())
     ? toWebUrl(keyword)
