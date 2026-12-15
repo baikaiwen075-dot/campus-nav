@@ -4,16 +4,14 @@ import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, Compass, Heart, History, Search, Star } from "lucide-react";
 import { CommandPalette } from "@/components/command-palette";
 import { NavSheet } from "@/components/nav-sheet";
-import { Directory, SiteLinks } from "@/components/site-directory";
+import { Directory, SiteLinks, type DirectoryCategory } from "@/components/site-directory";
 import { sites } from "@/data/sites";
-import type { Site } from "@/lib/types";
+import type { AccessStatus, Site } from "@/lib/types";
 
-type Scope = "精选" | "全部";
-type Panel = "search" | "directory" | "favorites" | "recent" | "quick";
+type Panel = "search" | "favorites" | "recent" | "quick";
 
 const panelTitles: Record<Panel, string> = {
   search: "搜索网站",
-  directory: "网站目录",
   favorites: "收藏",
   recent: "最近访问",
   quick: "快捷入口"
@@ -53,8 +51,9 @@ function resolveSites(ids: string[]) {
 
 export default function HomePage() {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [scope, setScope] = useState<Scope>("精选");
-  const [localOnly, setLocalOnly] = useState(false);
+  const [category, setCategory] = useState<DirectoryCategory>("精选");
+  const [access, setAccess] = useState<AccessStatus | "">("");
+  const localOnly = access === "国内可用";
   const [favorites, setFavorites] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [quick, setQuick] = useState<string[]>(defaultQuick);
@@ -65,8 +64,8 @@ export default function HomePage() {
     setQuick(readList(storageKeys.quick, defaultQuick));
     function openLinkedDirectory() {
       if (window.location.hash !== "#directory") return;
-      setScope("全部");
-      setPanel("directory");
+      setCategory("全部");
+      document.getElementById("directory")?.scrollIntoView({ block: "start" });
     }
     openLinkedDirectory();
     window.addEventListener("hashchange", openLinkedDirectory);
@@ -116,11 +115,6 @@ export default function HomePage() {
     writeList(storageKeys.quick, next);
   }
 
-  function openDirectory(next: Scope) {
-    setScope(next);
-    setPanel("directory");
-  }
-
   return (
     <main className="home-shell">
       <header className="home-header">
@@ -128,59 +122,43 @@ export default function HomePage() {
         <a className="submit-link focus-ring" href="https://wj.qq.com/s2/26537466/a29d/" target="_blank" rel="noopener noreferrer">投稿</a>
       </header>
 
-      <section className="control-grid" aria-label="导航操作">
-        <div className="control-tile">
-          <button type="button" className="home-control search-control focus-ring" aria-haspopup="dialog" aria-keyshortcuts="Control+B Meta+B" onClick={() => setPanel("search")}>
-            <Search size={19} aria-hidden="true" /> 搜索网站
-          </button>
-        </div>
-
-        <div className="control-tile">
-          <div className="home-control segmented-control" role="group" aria-label="网站目录" data-scope={scope}>
-            <span className="segment-thumb" aria-hidden="true" />
-            <button type="button" className="focus-ring" aria-haspopup="dialog" aria-pressed={scope === "精选"} onClick={() => openDirectory("精选")}>精选</button>
-            <button type="button" className="focus-ring" aria-haspopup="dialog" aria-pressed={scope === "全部"} onClick={() => openDirectory("全部")}>全部</button>
-          </div>
-        </div>
-
-        <div className="control-tile">
-          <button type="button" role="switch" aria-checked={localOnly} className="home-control availability-control focus-ring" title="目录仅显示国内可用网站" onClick={() => setLocalOnly(!localOnly)}>
-            <span className="switch-track" aria-hidden="true"><span /></span>
-            国内可用
-          </button>
-        </div>
-
-        <div className="control-tile">
+      <section className="directory-toolbar" aria-label="导航操作">
+        <button type="button" className="home-control search-control focus-ring" aria-haspopup="dialog" aria-keyshortcuts="Control+B Meta+B" onClick={() => setPanel("search")}>
+          <Search size={19} aria-hidden="true" /> 搜索网站
+        </button>
+        <div className="directory-shortcuts">
           <button type="button" className="home-control favorite-control focus-ring" aria-haspopup="dialog" onClick={() => setPanel("favorites")}>
-            <Heart size={20} aria-hidden="true" /> 收藏
+            <Heart size={18} aria-hidden="true" /> 收藏
           </button>
-        </div>
-
-        <div className="control-tile">
           <button type="button" className="home-control recent-control focus-ring" aria-haspopup="dialog" onClick={() => setPanel("recent")}>
-            <History size={19} aria-hidden="true" />
-            最近访问
+            <History size={18} aria-hidden="true" /> 最近访问
             <ChevronRight size={15} aria-hidden="true" />
           </button>
-        </div>
-
-        <div className="control-tile">
           <button type="button" className="home-control menu-control focus-ring" aria-haspopup="dialog" onClick={() => setPanel("quick")}>
-            <Star size={18} aria-hidden="true" />
-            快捷入口
+            <Star size={18} aria-hidden="true" /> 快捷入口
             <ChevronDown size={15} aria-hidden="true" />
           </button>
         </div>
       </section>
 
+      <Directory
+        category={category} onCategoryChange={setCategory}
+        access={access} onAccessChange={setAccess}
+        availabilityToggle={(
+          <button type="button" role="switch" aria-checked={localOnly} className="home-control availability-control focus-ring" onClick={() => setAccess(localOnly ? "" : "国内可用")}>
+            <span className="switch-track" aria-hidden="true"><span /></span>
+            国内可用
+          </button>
+        )}
+        favorites={favorites} quick={quick} onFavorite={toggleFavorite} onQuick={toggleQuick} onVisit={rememberVisit}
+      />
+
       {panel && (
-        <NavSheet key={panel} title={panelTitles[panel]} wide={panel === "directory"} search={panel === "search"} onClose={() => setPanel(null)}>
+        <NavSheet key={panel} title={panelTitles[panel]} search={panel === "search"} onClose={() => setPanel(null)}>
           {(close) => {
             switch (panel) {
               case "search":
                 return <CommandPalette onOpenSite={openSite} close={close} />;
-              case "directory":
-                return <Directory scope={scope} localOnly={localOnly} favorites={favorites} quick={quick} onFavorite={toggleFavorite} onQuick={toggleQuick} onVisit={rememberVisit} />;
               case "favorites":
                 return <SiteLinks sites={resolveSites(favorites)} empty="还没有收藏的网站" onVisit={rememberVisit} />;
               case "recent":

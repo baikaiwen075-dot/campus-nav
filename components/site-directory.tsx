@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { MouseEvent } from "react";
-import { ArrowUpRight, ChevronDown, Globe2, Heart, Star } from "lucide-react";
+import type { MouseEvent, ReactNode } from "react";
+import { ArrowUpRight, Bot, ChevronDown, Clapperboard, Code2, Compass, Globe2, GraduationCap, Heart, Mail, Paintbrush, Server, Sparkles, Star, Wand2, Workflow, Wrench } from "lucide-react";
 import clsx from "clsx";
 import { sites } from "@/data/sites";
 import { accessTone, groupByCategory } from "@/lib/site-utils";
@@ -46,20 +46,65 @@ export function SiteLinks({ sites, empty, onVisit }: { sites: Site[]; empty: str
   );
 }
 
-export function Directory({ scope, localOnly, favorites, quick, onFavorite, onQuick, onVisit }: {
-  scope: "精选" | "全部";
-  localOnly: boolean;
+export type DirectoryCategory = "精选" | "全部" | SiteCategory;
+
+const categoryIcons = {
+  "学习资源": GraduationCap,
+  "AI工具": Bot,
+  "视频娱乐": Clapperboard,
+  "极客基建与社区": Server,
+  "常用邮箱": Mail,
+  "学习与效率": Workflow,
+  "实用工具": Wrench,
+  "开发者专区": Code2,
+  "设计资源": Paintbrush,
+  "娱乐信息": Sparkles,
+  "外网精选": Compass,
+  "小众神器": Wand2
+} satisfies Record<SiteCategory, typeof Globe2>;
+
+const categoryOptions: DirectoryCategory[] = ["精选", "全部", ...categories.map((group) => group.category)];
+
+export function Directory({ category, onCategoryChange, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
+  category: DirectoryCategory;
+  onCategoryChange: (category: DirectoryCategory) => void;
+  access: AccessStatus | "";
+  onAccessChange: (access: AccessStatus | "") => void;
+  availabilityToggle: ReactNode;
   favorites: string[];
   quick: string[];
   onFavorite: SiteVisit;
   onQuick: SiteVisit;
   onVisit: SiteVisit;
 }) {
-  const [category, setCategory] = useState<SiteCategory | "">("");
+  return (
+    <section id="directory" className="inline-directory" aria-label="网站目录">
+      <nav className="directory-categories" aria-label="网站分类">
+        {categoryOptions.map((option) => (
+          <button key={option} type="button" className="directory-category focus-ring" aria-pressed={category === option} onClick={() => onCategoryChange(option)}>
+            {option}
+          </button>
+        ))}
+      </nav>
+      <DirectoryResults key={category} {...{ category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }} />
+    </section>
+  );
+}
+
+function DirectoryResults({ category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
+  category: DirectoryCategory;
+  access: AccessStatus | "";
+  onAccessChange: (access: AccessStatus | "") => void;
+  availabilityToggle: ReactNode;
+  favorites: string[];
+  quick: string[];
+  onFavorite: SiteVisit;
+  onQuick: SiteVisit;
+  onVisit: SiteVisit;
+}) {
   const [subgroup, setSubgroup] = useState("");
-  const [access, setAccess] = useState<AccessStatus | "">(localOnly ? "国内可用" : "");
   const selectedCategory = categories.find((group) => group.category === category);
-  const categorySites = selectedCategory?.sites ?? (scope === "精选" ? featuredSites : sites);
+  const categorySites = selectedCategory?.sites ?? (category === "精选" ? featuredSites : sites);
   const subgroups = Array.from(new Set(categorySites.map((site) => site.group)));
   const results = categorySites.filter(
     (site) => (!subgroup || site.group === subgroup) && (!access || site.access === access)
@@ -68,26 +113,16 @@ export function Directory({ scope, localOnly, favorites, quick, onFavorite, onQu
   return (
     <>
       <div className="directory-filters">
-        <label className="directory-select">
-          <span className="sr-only">网站分类</span>
-          <select value={category} className="focus-ring" onChange={(event) => {
-            setCategory(event.target.value as SiteCategory | "");
-            setSubgroup("");
-          }}>
-            <option value="">{scope === "精选" ? "精选推荐" : "全部网站"}</option>
-            {categories.map((group) => <option key={group.category}>{group.category}</option>)}
-          </select>
-          <ChevronDown size={15} aria-hidden="true" />
-        </label>
+        {availabilityToggle}
         <label className="directory-select">
           <span className="sr-only">访问条件</span>
-          <select value={access} className="focus-ring" onChange={(event) => setAccess(event.target.value as AccessStatus | "")}>
+          <select value={access} className="focus-ring" onChange={(event) => onAccessChange(event.target.value as AccessStatus | "")}>
             <option value="">全部访问条件</option>
             {Object.keys(accessTone).map((status) => <option key={status}>{status}</option>)}
           </select>
           <ChevronDown size={15} aria-hidden="true" />
         </label>
-        {category && subgroups.length > 1 && (
+        {selectedCategory && subgroups.length > 1 && (
           <label className="directory-select">
             <span className="sr-only">子分类</span>
             <select value={subgroup} className="focus-ring" onChange={(event) => setSubgroup(event.target.value)}>
@@ -101,39 +136,38 @@ export function Directory({ scope, localOnly, favorites, quick, onFavorite, onQu
 
       <p className="result-count" role="status">{results.length} 个网站</p>
       {results.length ? (
-        <div className="directory-grid">
+        <ul className="directory-grid">
           {results.map((site) => {
+            const Icon = categoryIcons[site.category];
             const favorite = favorites.includes(site.id);
             const saved = quick.includes(site.id);
             const quickFull = !saved && quick.length >= 10;
             const favoriteLabel = favorite ? "取消收藏" : "收藏";
             const quickLabel = saved ? "移出快捷入口" : quickFull ? "快捷入口已满" : "加入快捷入口";
             return (
-              <article className="directory-card" key={site.id}>
-                <div className="site-heading">
-                  <h3><SiteLink site={site} onVisit={onVisit} /></h3>
-                  <div className="card-actions">
-                    <button type="button" className="card-action focus-ring" aria-label={`${favoriteLabel} ${site.name}`} title={favoriteLabel} aria-pressed={favorite} onClick={() => onFavorite(site)}>
-                      <Heart size={18} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
-                    </button>
-                    <button type="button" className="card-action focus-ring" aria-label={`${quickLabel} ${site.name}`} title={quickLabel} aria-pressed={saved} disabled={quickFull} onClick={() => onQuick(site)}>
-                      <Star size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
-                    </button>
-                  </div>
+              <li className="directory-card" key={site.id}>
+                <a className="directory-card-link focus-ring" href={site.url} target="_blank" rel="noopener noreferrer"
+                  title={[site.description, site.reason, site.studentFit].filter(Boolean).join(" · ")}
+                  onClick={() => onVisit(site)}
+                  onAuxClick={(event) => handleMiddleClick(event, site, onVisit)}
+                >
+                  <ArrowUpRight className="directory-arrow" size={14} aria-hidden="true" />
+                  <span className="directory-icon" aria-hidden="true"><Icon size={19} /></span>
+                  <span className="directory-name">{site.name}</span>
+                  <span className={clsx("directory-access", accessTone[site.access])}>{site.access}</span>
+                </a>
+                <div className="card-actions">
+                  <button type="button" className="card-action focus-ring" aria-label={`${favoriteLabel} ${site.name}`} title={favoriteLabel} aria-pressed={favorite} onClick={() => onFavorite(site)}>
+                    <Heart size={16} fill={favorite ? "currentColor" : "none"} aria-hidden="true" />
+                  </button>
+                  <button type="button" className="card-action focus-ring" aria-label={`${quickLabel} ${site.name}`} title={quickLabel} aria-pressed={saved} disabled={quickFull} onClick={() => onQuick(site)}>
+                    <Star size={16} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+                  </button>
                 </div>
-                <p className="site-description">{site.description}</p>
-                {site.reason && (scope === "精选" || category === "小众神器") && <p className="site-description">{site.reason}</p>}
-                <div className="site-tags">
-                  <span className={clsx("access-tag", accessTone[site.access])}>{site.access}</span>
-                  <span>{site.region}</span>
-                  <span>{site.group}</span>
-                  {site.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
-                </div>
-                <p className="site-fit">{site.studentFit}</p>
-              </article>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : <p className="sheet-empty">没有符合筛选条件的网站</p>}
     </>
   );
