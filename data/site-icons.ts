@@ -49,3 +49,6 @@ export const siteIconPositions: Partial<Record<string, number>> = {
   "leetcode-cn": 43, // https://leetcode.cn/favicon.ico
   "chaoxing": 44, // https://i.chaoxing.com/favicon.ico
 };
+
+// A separate strip retains the interior artwork while clearing opaque white backing.
+export const transparentSiteIconIds = ["freepi-bots", "chatgpt", "notion", "temp-mail", "excalidraw"];

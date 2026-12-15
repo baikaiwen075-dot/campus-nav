@@ -5,7 +5,7 @@ import type { MouseEvent, ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Globe2, Heart, Star } from "lucide-react";
 import clsx from "clsx";
 import { sites } from "@/data/sites";
-import { siteIconPositions, siteIconColumns, siteIconRows } from "@/data/site-icons";
+import { siteIconPositions, siteIconColumns, siteIconRows, transparentSiteIconIds } from "@/data/site-icons";
 import { accessTone, groupByCategory } from "@/lib/site-utils";
 import type { AccessStatus, Site, SiteCategory } from "@/lib/types";
 
@@ -50,6 +50,15 @@ export function SiteLinks({ sites, empty, onVisit }: { sites: Site[]; empty: str
 export type DirectoryCategory = "精选" | "全部" | SiteCategory;
 
 function SiteIcon({ site }: { site: Site }) {
+  const transparentIndex = transparentSiteIconIds.indexOf(site.id);
+  if (transparentIndex >= 0) {
+    const columns = transparentSiteIconIds.length;
+    return <span className="directory-icon directory-icon-brand" aria-hidden="true" style={{
+      backgroundImage: 'url("/site-icons-transparent.webp")',
+      backgroundPosition: `${transparentIndex / (columns - 1) * 100}% 0%`,
+      backgroundSize: `${columns * 100}% 100%`
+    }} />;
+  }
   const position = siteIconPositions[site.id];
   if (position !== undefined) {
     const x = (position % siteIconColumns) / (siteIconColumns - 1) * 100;
