@@ -577,8 +577,17 @@ body:has(.nav-sheet[open]) {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background-color: var(--white);
+}
+
+.directory-icon-brand {
+  background-image: url("/site-icons.webp");
+  background-repeat: no-repeat;
+}
+
+.directory-icon-letter {
+  font-size: 13px;
+  font-weight: 750;
 }
 
 .directory-name {

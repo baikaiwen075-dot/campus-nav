@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
-import { ArrowUpRight, Bot, ChevronDown, Clapperboard, Code2, Compass, Globe2, GraduationCap, Heart, Mail, Paintbrush, Server, Sparkles, Star, Wand2, Workflow, Wrench } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Globe2, Heart, Star } from "lucide-react";
 import clsx from "clsx";
 import { sites } from "@/data/sites";
+import { siteIconPositions, siteIconColumns, siteIconRows } from "@/data/site-icons";
 import { accessTone, groupByCategory } from "@/lib/site-utils";
 import type { AccessStatus, Site, SiteCategory } from "@/lib/types";
 
@@ -48,20 +49,19 @@ export function SiteLinks({ sites, empty, onVisit }: { sites: Site[]; empty: str
 
 export type DirectoryCategory = "精选" | "全部" | SiteCategory;
 
-const categoryIcons = {
-  "学习资源": GraduationCap,
-  "AI工具": Bot,
-  "视频娱乐": Clapperboard,
-  "极客基建与社区": Server,
-  "常用邮箱": Mail,
-  "学习与效率": Workflow,
-  "实用工具": Wrench,
-  "开发者专区": Code2,
-  "设计资源": Paintbrush,
-  "娱乐信息": Sparkles,
-  "外网精选": Compass,
-  "小众神器": Wand2
-} satisfies Record<SiteCategory, typeof Globe2>;
+function SiteIcon({ site }: { site: Site }) {
+  const position = siteIconPositions[site.id];
+  if (position !== undefined) {
+    const x = (position % siteIconColumns) / (siteIconColumns - 1) * 100;
+    const y = Math.floor(position / siteIconColumns) / Math.max(1, siteIconRows - 1) * 100;
+    return <span className="directory-icon directory-icon-brand" aria-hidden="true"
+      style={{ backgroundPosition: `${x}% ${y}%`, backgroundSize: `${siteIconColumns * 100}% ${siteIconRows * 100}%` }} />;
+  }
+  const initial = site.name.match(/^[a-z0-9]{1,2}/i)?.[0].toUpperCase() ?? Array.from(site.name)[0];
+  const hue = Array.from(site.id).reduce((sum, letter) => (sum * 33 + letter.charCodeAt(0)) % 360, 0);
+  return <span className="directory-icon directory-icon-letter" aria-hidden="true"
+    style={{ backgroundColor: `hsl(${hue} 70% 92%)`, color: `hsl(${hue} 64% 26%)` }}>{initial}</span>;
+}
 
 const categoryOptions: DirectoryCategory[] = ["精选", "全部", ...categories.map((group) => group.category)];
 
@@ -138,7 +138,6 @@ function DirectoryResults({ category, access, onAccessChange, availabilityToggle
       {results.length ? (
         <ul className="directory-grid">
           {results.map((site) => {
-            const Icon = categoryIcons[site.category];
             const favorite = favorites.includes(site.id);
             const saved = quick.includes(site.id);
             const quickFull = !saved && quick.length >= 10;
@@ -152,7 +151,7 @@ function DirectoryResults({ category, access, onAccessChange, availabilityToggle
                   onAuxClick={(event) => handleMiddleClick(event, site, onVisit)}
                 >
                   <ArrowUpRight className="directory-arrow" size={14} aria-hidden="true" />
-                  <span className="directory-icon" aria-hidden="true"><Icon size={19} /></span>
+                  <SiteIcon site={site} />
                   <span className="directory-name">{site.name}</span>
                   <span className={clsx("directory-access", accessTone[site.access])}>{site.access}</span>
                 </a>
