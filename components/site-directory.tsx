@@ -53,7 +53,7 @@ function SiteIcon({ site }: { site: Site }) {
   const transparentIndex = transparentSiteIconIds.indexOf(site.id);
   if (transparentIndex >= 0) {
     const columns = transparentSiteIconIds.length;
-    return <span className="directory-icon directory-icon-brand" aria-hidden="true" style={{
+    return <span className="directory-icon directory-icon-brand" data-site-icon={site.id} aria-hidden="true" style={{
       backgroundImage: 'url("/site-icons-transparent.webp")',
       backgroundPosition: `${transparentIndex / (columns - 1) * 100}% 0%`,
       backgroundSize: `${columns * 100}% 100%`
@@ -63,7 +63,7 @@ function SiteIcon({ site }: { site: Site }) {
   if (position !== undefined) {
     const x = (position % siteIconColumns) / (siteIconColumns - 1) * 100;
     const y = Math.floor(position / siteIconColumns) / Math.max(1, siteIconRows - 1) * 100;
-    return <span className="directory-icon directory-icon-brand" aria-hidden="true"
+    return <span className="directory-icon directory-icon-brand" data-site-icon={site.id} aria-hidden="true"
       style={{ backgroundPosition: `${x}% ${y}%`, backgroundSize: `${siteIconColumns * 100}% ${siteIconRows * 100}%` }} />;
   }
   const initial = site.name.match(/^[a-z0-9]{1,2}/i)?.[0].toUpperCase() ?? Array.from(site.name)[0];
@@ -162,7 +162,7 @@ function DirectoryResults({ category, access, onAccessChange, availabilityToggle
                   <ArrowUpRight className="directory-arrow" size={14} aria-hidden="true" />
                   <SiteIcon site={site} />
                   <span className="directory-name">{site.name}</span>
-                  <span className={clsx("directory-access", accessTone[site.access])}>{site.access}</span>
+                  <span className={clsx("directory-access", accessTone[site.access])} data-access={site.access}>{site.access}</span>
                 </a>
                 <div className="card-actions">
                   <button type="button" className="card-action focus-ring" aria-label={`${favoriteLabel} ${site.name}`} title={favoriteLabel} aria-pressed={favorite} onClick={() => onFavorite(site)}>
