@@ -1,7 +1,7 @@
 // Run with --conditions=react-server. All values are synthetic and scoped to this test process.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adminConfig, catalogEnvironment, previewAdminSetupIssues } from "../lib/admin-config";
+import { adminConfig, catalogEnvironment, previewAdminSetupIssues, showAdminEntry } from "../lib/admin-config";
 
 test("admin access requires explicit matching environment and valid server configuration", (t) => {
   const original = process.env;
@@ -17,6 +17,10 @@ test("admin access requires explicit matching environment and valid server confi
   };
   process.env = { ...valid };
   assert.deepEqual(previewAdminSetupIssues(), []);
+  assert.equal(showAdminEntry(), true);
+  process.env = { ...valid, SUPABASE_URL: "" };
+  assert.equal(showAdminEntry(), true, "preview setup remains accessible");
+  process.env = { ...valid };
   const config = adminConfig();
   assert.ok(config);
   assert.equal(config.environment, "preview");
@@ -28,12 +32,19 @@ test("admin access requires explicit matching environment and valid server confi
     assert.equal(adminConfig(), null, name);
   }
   process.env = { ...valid, VERCEL_ENV: "production" };
+  assert.equal(showAdminEntry(), false, "never use preview configuration on production");
   assert.equal(catalogEnvironment(), null);
   assert.equal(adminConfig(), null);
   process.env = { ...valid, VERCEL_ENV: "production", CAMPUS_CATALOG_ENV: "production" };
   assert.equal(adminConfig()?.environment, "production");
+  assert.equal(showAdminEntry(), true);
+  for (const name of ["CAMPUS_ADMIN_USER_ID", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "CAMPUS_CATALOG_ENV"]) {
+    process.env = { ...valid, VERCEL_ENV: "production", CAMPUS_CATALOG_ENV: "production", [name]: "" };
+    assert.equal(showAdminEntry(), false, name);
+  }
   process.env = { ...valid, VERCEL_ENV: "", VERCEL: "" };
   assert.equal(catalogEnvironment(), null, "local builds cannot implicitly use preview");
+  assert.equal(showAdminEntry(), false);
   process.env = { ...valid, SUPABASE_PUBLISHABLE_KEY: "sb_secret_dummy" };
   assert.equal(adminConfig(), null);
   assert.deepEqual(previewAdminSetupIssues(), ["SUPABASE_PUBLISHABLE_KEY"]);

@@ -39,5 +39,10 @@ export function adminConfig() {
   };
 }
 
+// Only this flag goes to the client. /admin enforces authentication independently.
+export function showAdminEntry() {
+  return process.env.VERCEL_ENV === "preview" || adminConfig()?.environment === "production";
+}
+
 export const uncachedFetch: typeof fetch = (input, init) =>
   fetch(input, { ...init, cache: "no-store" });
