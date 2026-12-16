@@ -1,0 +1,18 @@
+.shell { max-width: 1120px; margin: auto; padding: clamp(16px,4vw,42px); color: #eff5ff; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.header h1 { font-size: clamp(26px,4vw,40px); line-height: 1.22; font-weight: 700; }
+.kicker { color: #b8d3ff; font-size: 12px; letter-spacing: .12em; margin-bottom: 8px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; color: #c8e0ff; text-decoration: underline; text-underline-offset: 4px; }
+.demo,.bar,.panel { border: 1px solid #6f9bd45c; border-radius: 16px; padding: 16px; background: #182945ef; }
+.demo { color: #d2e5ff; margin-bottom: 16px; }
+.bar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.bar span { overflow-wrap: anywhere; }
+.panel { max-width: 550px; }
+.panel h2 { font-size: 22px; font-weight: 650; margin-bottom: 10px; }
+.panel p { color: #d1dcef; margin: 5px 0 12px; }
+.form { display: grid; gap: 12px; margin-top: 18px; }
+.form label { display: grid; gap: 6px; }
+.form input,.panel button,.bar button { border: 1px solid #5576a5; border-radius: 9px; padding: 8px 12px; min-height: 44px; background: #0e1c33; color: #f2f7ff; }
+.form button,.bar button,.panel button { justify-self: start; background: #264b79; }
+.panel button:disabled { opacity: .7; }
+.shell :focus-visible { outline: 2px solid #a8d0ff; outline-offset: 3px; }

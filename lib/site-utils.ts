@@ -67,8 +67,8 @@ export function searchSites(sites: Site[], query: string) {
     .map(({ site }) => site);
 }
 
-export function groupByCategory(sites: Site[]) {
-  return categoryOrder
+export function groupByCategory(sites: Site[], categories = categoryOrder) {
+  return categories
     .map((category) => ({
       category,
       sites: sites.filter((site) => site.category === category)

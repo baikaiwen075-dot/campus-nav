@@ -4,15 +4,12 @@ import { useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, Globe2, Heart, Star } from "lucide-react";
 import clsx from "clsx";
-import { sites } from "@/data/sites";
 import { siteIconPositions, siteIconColumns, siteIconRows, transparentSiteIconIds } from "@/data/site-icons";
 import { accessTone, groupByCategory } from "@/lib/site-utils";
 import type { AccessStatus, Site, SiteCategory } from "@/lib/types";
 
 type SiteVisit = (site: Site) => void;
 
-const featuredSites = sites.filter((site) => site.featured || site.niche).slice(0, 12);
-const categories = groupByCategory(sites);
 
 function handleMiddleClick(event: MouseEvent<HTMLAnchorElement>, site: Site, onVisit: SiteVisit) {
   if (event.button === 1) onVisit(site);
@@ -49,7 +46,7 @@ export function SiteLinks({ sites, empty, onVisit }: { sites: Site[]; empty: str
 
 export type DirectoryCategory = "精选" | "全部" | SiteCategory;
 
-function SiteIcon({ site }: { site: Site }) {
+export function SiteIcon({ site }: { site: Site }) {
   const transparentIndex = transparentSiteIconIds.indexOf(site.id);
   if (transparentIndex >= 0) {
     const columns = transparentSiteIconIds.length;
@@ -72,11 +69,11 @@ function SiteIcon({ site }: { site: Site }) {
     style={{ backgroundColor: `hsl(${hue} 70% 92%)`, color: `hsl(${hue} 64% 26%)` }}>{initial}</span>;
 }
 
-const categoryOptions: DirectoryCategory[] = ["精选", "全部", ...categories.map((group) => group.category)];
-
-export function Directory({ category, onCategoryChange, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
+export function Directory({ sites, orderedCategories, category, onCategoryChange, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
   category: DirectoryCategory;
   onCategoryChange: (category: DirectoryCategory) => void;
+  sites: Site[];
+  orderedCategories: string[];
   access: AccessStatus | "";
   onAccessChange: (access: AccessStatus | "") => void;
   availabilityToggle: ReactNode;
@@ -86,6 +83,8 @@ export function Directory({ category, onCategoryChange, access, onAccessChange, 
   onQuick: SiteVisit;
   onVisit: SiteVisit;
 }) {
+  const categories = groupByCategory(sites, orderedCategories);
+  const categoryOptions = ["精选", "全部", ...orderedCategories];
   return (
     <section id="directory" className="inline-directory" aria-label="网站目录">
       <nav className="directory-categories" aria-label="网站分类">
@@ -95,12 +94,14 @@ export function Directory({ category, onCategoryChange, access, onAccessChange, 
           </button>
         ))}
       </nav>
-      <DirectoryResults key={category} {...{ category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }} />
+      <DirectoryResults key={category} {...{ sites, categories, category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }} />
     </section>
   );
 }
 
-function DirectoryResults({ category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
+function DirectoryResults({ sites, categories, category, access, onAccessChange, availabilityToggle, favorites, quick, onFavorite, onQuick, onVisit }: {
+  sites: Site[];
+  categories: ReturnType<typeof groupByCategory>;
   category: DirectoryCategory;
   access: AccessStatus | "";
   onAccessChange: (access: AccessStatus | "") => void;
@@ -113,7 +114,8 @@ function DirectoryResults({ category, access, onAccessChange, availabilityToggle
 }) {
   const [subgroup, setSubgroup] = useState("");
   const selectedCategory = categories.find((group) => group.category === category);
-  const categorySites = selectedCategory?.sites ?? (category === "精选" ? featuredSites : sites);
+  const featuredSites = sites.filter((site) => site.featured ?? site.niche).slice(0, 12);
+  const categorySites = category === "精选" ? featuredSites : category === "全部" ? sites : selectedCategory?.sites ?? [];
   const subgroups = Array.from(new Set(categorySites.map((site) => site.group)));
   const results = categorySites.filter(
     (site) => (!subgroup || site.group === subgroup) && (!access || site.access === access)
