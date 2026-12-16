@@ -6,5 +6,5 @@ export const revalidate = 60;
 
 export default async function Page() {
   const catalog = visibleCatalog(await getPublishedCatalog());
-  return <HomePage sites={catalog.sites} categories={catalog.categories} />;
+  return <HomePage sites={catalog.sites} categories={catalog.categories} showAdmin={process.env.VERCEL_ENV === "preview"} />;
 }

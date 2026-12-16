@@ -40,7 +40,7 @@ function writeList(key: string, value: string[]) {
   }
 }
 
-export default function HomePage({ sites, categories }: { sites: Site[]; categories: string[] }) {
+export default function HomePage({ sites, categories, showAdmin }: { sites: Site[]; categories: string[]; showAdmin: boolean }) {
   const sitesById = useMemo(() => new Map(sites.map((site) => [site.id, site])), [sites]);
   function resolveSites(ids: string[]) {
     return ids.flatMap((id) => {
@@ -117,7 +117,10 @@ export default function HomePage({ sites, categories }: { sites: Site[]; categor
     <main className="home-shell">
       <header className="home-header">
         <h1 className="home-title"><Compass size={23} aria-hidden="true" /> CampusNav</h1>
-        <a className="submit-link focus-ring" href="https://wj.qq.com/s2/26537466/a29d/" target="_blank" rel="noopener noreferrer">投稿</a>
+        <nav className="home-actions" aria-label="网站操作">
+          <a className="submit-link focus-ring" href="https://wj.qq.com/s2/26537466/a29d/" target="_blank" rel="noopener noreferrer">投稿</a>
+          {showAdmin && <a className="submit-link focus-ring" href="/admin">管理后台</a>}
+        </nav>
       </header>
 
       <section className="directory-toolbar" aria-label="导航操作">

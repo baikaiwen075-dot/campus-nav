@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CatalogEditor from "@/components/catalog-editor";
 import { getAdminState } from "@/lib/admin-server";
+import { previewAdminSetupIssues } from "@/lib/admin-config";
 import { adminSignOut } from "./actions";
 import LoginForm from "./login-form";
 import styles from "./admin-shell.module.css";
@@ -10,6 +11,7 @@ export const metadata = { title: "目录管理 | CampusNav", robots: { index: fa
 
 export default async function AdminPage() {
   const state = await getAdminState();
+  const setupIssues = state.mode === "setup" ? previewAdminSetupIssues() : [];
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
@@ -32,8 +34,9 @@ export default async function AdminPage() {
             <><h2>无法进入后台</h2><p>当前账号未获授权，或管理服务暂不可用。请确认登录账号，或稍后再试。</p>
               <form action={adminSignOut}><button type="submit">退出当前会话</button></form></>
           ) : (
-            <><h2>管理后台尚未接通</h2><p>请先配置 Supabase 管理员登录及该环境的存储。公开目录可以照常访问。</p>
-              {process.env.VERCEL_ENV === "preview" && <Link className={styles.link} href="/admin/demo">打开演示后台</Link>}</>
+            <><h2>管理后台尚未接通</h2><p>管理员登录尚未配置好，公开目录可以照常访问。</p>
+              {setupIssues.length > 0 && <p>预览部署缺少配置或格式不正确：<code>{setupIssues.join("、")}</code></p>}
+              {process.env.VERCEL_ENV === "preview" && <Link className={styles.link} href="/admin/demo">打开演示后台（无需登录，不会发布）</Link>}</>
           )}
         </section>
       )}

@@ -1,7 +1,7 @@
 // Run with --conditions=react-server. All values are synthetic and scoped to this test process.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adminConfig, catalogEnvironment } from "../lib/admin-config";
+import { adminConfig, catalogEnvironment, previewAdminSetupIssues } from "../lib/admin-config";
 
 test("admin access requires explicit matching environment and valid server configuration", (t) => {
   const original = process.env;
@@ -16,6 +16,7 @@ test("admin access requires explicit matching environment and valid server confi
     CAMPUS_ADMIN_USER_ID: "00000000-0000-4000-8000-000000000001",
   };
   process.env = { ...valid };
+  assert.deepEqual(previewAdminSetupIssues(), []);
   const config = adminConfig();
   assert.ok(config);
   assert.equal(config.environment, "preview");
@@ -35,4 +36,7 @@ test("admin access requires explicit matching environment and valid server confi
   assert.equal(catalogEnvironment(), null, "local builds cannot implicitly use preview");
   process.env = { ...valid, SUPABASE_PUBLISHABLE_KEY: "sb_secret_dummy" };
   assert.equal(adminConfig(), null);
+  assert.deepEqual(previewAdminSetupIssues(), ["SUPABASE_PUBLISHABLE_KEY"]);
+  process.env = { ...valid, VERCEL_ENV: "production", SUPABASE_PUBLISHABLE_KEY: "" };
+  assert.deepEqual(previewAdminSetupIssues(), []);
 });
